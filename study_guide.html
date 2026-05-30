@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENM316 İstatiksel Tahminleme ve Zaman Serileri - Final Çalışma Rehberi</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Chart.js for Simulator -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- MathJax for rendering equations -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #131a2c;
+            --bg-card: rgba(22, 30, 49, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-primary: #6366f1; /* Indigo */
+            --accent-secondary: #a855f7; /* Purple */
+            --accent-success: #10b981; /* Emerald */
+            --accent-error: #ef4444; /* Red */
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --sidebar-width: 280px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1.5rem;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .logo-area {
+            margin-bottom: 3rem;
+        }
+
+        .logo-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 0.25rem;
+            font-weight: 500;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.08);
+            color: var(--text-primary);
+            border-color: rgba(99, 102, 241, 0.15);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15));
+            color: var(--text-primary);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Main Content Styling */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 3rem;
+            min-height: 100vh;
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.05) 0px, transparent 50%);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Page Headers */
+        .page-header {
+            margin-bottom: 2.5rem;
+        }
+
+        .page-title {
+            font-size: 2.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-desc {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+        }
+
+        /* Cards & Grids */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px 0 rgba(99, 102, 241, 0.05);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .card-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* Typography & Utility */
+        h3 {
+            font-size: 1.35rem;
+            margin: 1.5rem 0 1rem 0;
+            color: var(--text-primary);
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 0.75rem;
+        }
+
+        p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.7;
+            margin-bottom: 1rem;
+        }
+
+        .highlight-text {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        /* Accordion for Lecture Notes */
+        .accordion-item {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+
+        .accordion-header {
+            padding: 1.25rem 1.75rem;
+            background-color: rgba(19, 26, 44, 0.5);
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+            user-select: none;
+        }
+
+        .accordion-header:hover {
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+
+        .accordion-content {
+            padding: 2rem;
+            display: none;
+            border-top: 1px solid var(--border-color);
+            background-color: rgba(11, 15, 25, 0.4);
+        }
+
+        .accordion-item.active .accordion-content {
+            display: block;
+        }
+
+        .accordion-icon {
+            transition: var(--transition);
+        }
+
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Code Block Styling */
+        pre {
+            background-color: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            position: relative;
+        }
+
+        pre code {
+            font-family: inherit;
+        }
+
+        .code-lang {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.75rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 1.25rem;
+            border-radius: 10px;
+            margin: 1.25rem 0;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .alert-info {
+            background-color: rgba(99, 102, 241, 0.08);
+            border-left: 4px solid var(--accent-primary);
+            color: #dbeafe;
+        }
+
+        .alert-success {
+            background-color: rgba(16, 185, 129, 0.08);
+            border-left: 4px solid var(--accent-success);
+            color: #d1fae5;
+        }
+
+        .alert-warning {
+            background-color: rgba(245, 158, 11, 0.08);
+            border-left: 4px solid #f59e0b;
+            color: #fef3c7;
+        }
+
+        /* Formula Card */
+        .formula-box {
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px dashed var(--border-color);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-align: center;
+            margin: 1.5rem 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        /* Quiz Styling */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .question-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .question-badge {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #fff;
+            padding: 0.35rem 0.85rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .question-progress {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .option-button {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            text-align: left;
+            font-family: inherit;
+            font-size: 1rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-button:hover:not(.disabled) {
+            background-color: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateX(4px);
+        }
+
+        .option-button.correct {
+            background-color: rgba(16, 185, 129, 0.15) !important;
+            border-color: var(--accent-success) !important;
+            color: #d1fae5;
+            font-weight: 600;
+        }
+
+        .option-button.wrong {
+            background-color: rgba(239, 68, 68, 0.15) !important;
+            border-color: var(--accent-error) !important;
+            color: #fecaca;
+        }
+
+        .option-marker {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+
+        .option-button:hover .option-marker:not(.disabled) {
+            border-color: var(--accent-primary);
+            background-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .option-button.correct .option-marker {
+            background-color: var(--accent-success);
+            border-color: var(--accent-success);
+            color: #fff;
+        }
+
+        .option-button.wrong .option-marker {
+            background-color: var(--accent-error);
+            border-color: var(--accent-error);
+            color: #fff;
+        }
+
+        .explanation-box {
+            background-color: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .explanation-title {
+            font-weight: 600;
+            color: var(--accent-primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quiz-controls {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #fff;
+            border: none;
+            padding: 0.85rem 2rem;
+            border-radius: 10px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Results Card */
+        .results-card {
+            text-align: center;
+            padding: 3rem 2rem;
+        }
+
+        .results-score {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .results-feedback {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .results-breakdown {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* Simulator Styling */
+        .simulator-layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 2rem;
+        }
+
+        .controls-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: fit-content;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="number"], input[type="range"] {
+            width: 100%;
+            background-color: #090d16;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        select:focus, input[type="number"]:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .range-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .chart-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background-color: rgba(19, 26, 44, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 0.25rem;
+        }
+
+        .metric-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* General dashboard tab content styling */
+        .dash-hero {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 20px;
+            padding: 3rem;
+            margin-bottom: 2rem;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dash-hero::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.2) 0%, transparent 70%);
+            z-index: 1;
+        }
+
+        .dash-hero-title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            z-index: 2;
+            position: relative;
+        }
+
+        .dash-hero-body {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            line-height: 1.7;
+            z-index: 2;
+            position: relative;
+        }
+
+        /* Responsive design */
+        @media (max-width: 1024px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 1.5rem;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 1.5rem;
+            }
+            .simulator-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo-title">ENM316 Study Guide</div>
+            <div class="logo-subtitle">Zaman Serileri Rehberi</div>
+        </div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="switchTab('dashboard', this)">
+                <span class="nav-icon">📊</span> Panel & Giriş
+            </li>
+            <li class="nav-item" onclick="switchTab('lecture-notes', this)">
+                <span class="nav-icon">📚</span> Konu Anlatımı
+            </li>
+            <li class="nav-item" onclick="switchTab('quiz', this)">
+                <span class="nav-icon">📝</span> İnteraktif Test
+            </li>
+            <li class="nav-item" onclick="switchTab('simulator', this)">
+                <span class="nav-icon">⚡</span> Tahmin Simülatörü
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+        <!-- ================= PANEL TAB ================= -->
+        <section id="dashboard" class="tab-content active">
+            <div class="dash-hero">
+                <h1 class="dash-hero-title">ENM316 Final Sınavı Hazırlık Paneli</h1>
+                <p class="dash-hero-body">
+                    Bu interaktif panel, Eskişehir Teknik Üniversitesi Endüstri Mühendisliği Bölümü <b>ENM316 İstatistiksel Tahminleme ve Zaman Serileri</b> dersinin tüm konularını kapsayan zenginleştirilmiş bir çalışma aracıdır. Teorik özetler, formüller, kod örnekleri, interaktif sınav soruları ve canlı bir tahmin simülatörü sunmaktadır.
+                </p>
+            </div>
+
+            <h2 style="margin-bottom: 1.5rem;">Sınav Konuları & Yol Haritası</h2>
+            <div class="grid-3">
+                <div class="card">
+                    <div class="card-title">📉 1. Temeller & Ön İşleme</div>
+                    <div class="card-desc">Zaman serisi bileşenleri, veri frekans kontrolü, Box-Cox dönüşümü, Değişim Katsayısı (CV) ve eksik verilerin çeşitli yöntemlerle (Interpolation, ffill vb.) doldurulması.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🧩 2. Ayrıştırma & ACF</div>
+                    <div class="card-desc">Klasik Toplamsal/Çarpımsal ayrıştırma, STL yöntemi, otokorelasyon (ACF) ve kısmi otokorelasyon (PACF) grafikleri ve güven sınırlarının ($\pm 2/\sqrt{T}$) yorumlanması.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">⚙️ 3. Basit Yöntemler & Holt</div>
+                    <div class="card-desc">Mean, Naive, Drift, Moving Average ve regresyon tahmin modelleri ile Holt'un Lineer Üstel Düzeltme modeli. Performans ölçümü için MAE, RMSE ve MAPE metrikleri.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🔍 4. ARIMA & SARIMA</div>
+                    <div class="card-desc">Durağanlık tanımı, ADF birim kök testi, fark alma (differencing) mekanizmaları, AR/MA/ARMA/ARIMA modellerinin belirlenmesi, AIC/BIC ile en iyi model seçimi.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📐 5. Zaman Serisi Regresyonu</div>
+                    <div class="card-desc">Zamana ve trende bağlı deterministik regresyon modelleri, mevsimsel kukla (dummy) değişkenlerle regresyon kurma yöntemleri.</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🤖 6. Yapay Zeka & Makine Öğr.</div>
+                    <div class="card-desc">Zaman serisi verisinden lag (gecikme) öznitelikleri üretme, MinMaxScaler ölçekleme önemi, SVR (Support Vector Regression), LSTM (YSA) ve Prophet modelleri.</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 2rem;">
+                <div class="card-title" style="color: var(--accent-success);">💡 Başarılı Bir Final İçin İpuçları</div>
+                <p>• <b>Durağanlık Analizi:</b> Herhangi bir ARIMA modeli kurmadan önce serinin durağan olması gerekir. Değilse farkını (diff) almalısınız. ADF p-value &lt; 0.05 ise durağanlık kabul edilir.</p>
+                <p>• <b>ACF & PACF Yorumlama:</b> PACF grafiğinde ani düşüş (cut-off) varsa bu bir AR(p) modelidir. ACF grafiğinde ani düşüş varsa MA(q) modelidir. Her ikisi de yavaşça azalıyorsa karmaşık ARMA modelidir.</p>
+                <p>• <b>Ölçekleme (Scaling):</b> SVR ve Yapay Sinir Ağları (LSTM) eğitirken girdi ve çıktıyı ölçeklemek (MinMaxScaler) performansı doğrudan etkiler. Lineer Regresyon veya ARIMA için ölçekleme zorunlu değildir.</p>
+                <p>• <b>Hata Metrikleri:</b> MAE ve RMSE verinin kendi birimindedir. Farklı ölçekteki serileri kıyaslamak için birimsiz olan MAPE (%) kullanılır.</p>
+            </div>
+        </section>
+
+
+        <!-- ================= KONU ANLATIMI TAB ================= -->
+        <section id="lecture-notes" class="tab-content">
+            <div class="page-header">
+                <h1 class="page-title">Ders Konu Anlatımı & Özetleri</h1>
+                <p class="page-desc">Haftalık ders slaytlarından ve laboratuvar uygulamalarından derlenmiş formüller, teoriler ve Python kod blokları.</p>
+            </div>
+
+            <!-- Konu 1 -->
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Hafta 1-2: Zaman Serisi Giriş & Tanımlayıcı İstatistikler</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Zaman serisi, ardışık zaman noktalarında ölçülmüş gözlemler dizisidir. Temel bir analizde serinin özellikleri (ortalama, varyans, değişim katsayısı vb.) incelenir.</p>
+                    
+                    <h3>Değişim Katsayısı (Coefficient of Variation - CV)</h3>
+                    <p>Serinin standart sapmasının ortalamasına oranıdır. Serinin ortalamaya göre göreceli oynaklığını ölçer.</p>
+                    <div class="formula-box">
+                        $$CV = \frac{\sigma}{\mu}$$
+                    </div>
+
+                    <h3>Varyans Sabitleme Dönüşümleri (Box-Cox)</h3>
+                    <p>Serinin varyansı zaman içinde sabit değilse (heteroscedasticity varsa) tahmin modelleri kurmak zordur. Box-Cox dönüşümü varyansı sabitlemek için kullanılır:</p>
+                    <div class="formula-box">
+                        $$w_t = \begin{cases} \frac{y_t^\lambda - 1}{\lambda}, & \text{if } \lambda \neq 0 \\ \ln(y_t), & \text{if } \lambda = 0 \end{cases}$$
+                    </div>
+                    <p>Eğer <b>\(\lambda = 0.5\)</b> ise karekök dönüşümü, <b>\(\lambda = 0\)</b> ise doğal logaritma dönüşümü uygulanmış olur.</p>
+
+                    <h3>Python Kod Örneği</h3>
+                    <pre><span class="code-lang">python</span>
+import pandas as pd
+import numpy as np
+
+# Veriyi oku ve tarih indeksini ayarla
+df = pd.read_csv("ShampooSales.csv")
+df["Month"] = pd.to_datetime(df["Month"])
+df = df.set_index("Month").asfreq("MS") # Ay başı frekansı
+
+# Tanımlayıcı İstatistikler
+mean = df["Sales"].mean()
+std = df["Sales"].std()
+cv = std / mean
+
+# Box-Cox Dönüşümü
+from scipy.stats import boxcox
+df["Sales_bc"], lam = boxcox(df["Sales"])
+print(f"Optimal Lambda: {lam}")
+                    </pre>
+                </div>
+            </div>
+
+            <!-- Konu 2 -->
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Hafta 3: Zaman Serisi Ayrıştırma (Decomposition) & Eksik Veri</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Bir zaman serisi genellikle 4 ana bileşenden oluşur: Trend (\(T_t\)), Mevsimsellik (\(S_t\)), Konjonktür (\(C_t\)) ve Düzensiz/Hata terimi (\(I_t\)). Sınavda özellikle klasik ayrıştırma modelleri sorulmaktadır.</p>
+                    
+                    <h3>1. Toplamsal Model (Additive Decomposition)</h3>
+                    <p>Mevsimsel dalgalanmaların genliği trend boyunca değişmiyorsa tercih edilir:</p>
+                    <div class="formula-box">
+                        $$y_t = T_t + S_t + I_t$$
+                    </div>
+
+                    <h3>2. Çarpımsal Model (Multiplicative Decomposition)</h3>
+                    <p>Trend yükseldikçe mevsimsel dalgalanmaların şiddeti/genliği de artıyorsa tercih edilir:</p>
+                    <div class="formula-box">
+                        $$y_t = T_t \times S_t \times I_t$$
+                    </div>
+
+                    <h3>3. STL Ayrıştırma (Seasonal and Trend decomposition using Loess)</h3>
+                    <p>Mevsimsel bileşenin zamanla değişmesine olanak sağlayan, her türlü frekanstaki veriye uygulanabilen oldukça esnek ve modern bir ayrıştırma yöntemidir.</p>
+
+                    <h3>Eksik Veri İmpütasyon Yöntemleri</h3>
+                    <p>Zaman serilerinde eksik değerleri (NaN) doldurmak için şu yöntemler kullanılır:</p>
+                    <ul>
+                        <li><b>Mean / Median fill:</b> Serinin genel ortalaması ile doldurma. Mevsimsel yapıları bozar.</li>
+                        <li><b>ffill (Forward Fill):</b> Eksik değeri kendinden bir önceki bilinen değerle doldurur (Last Observation Carried Forward).</li>
+                        <li><b>bfill (Backward Fill):</b> Eksik değeri kendinden bir sonraki bilinen değerle doldurur.</li>
+                        <li><b>Linear Interpolation:</b> İki bilinen değer arasını doğrusal bir çizgiyle birleştirerek doldurur. Zaman serilerinde en popüler yöntemlerdendir.</li>
+                    </ul>
+
+                    <h3>Python Kod Örneği</h3>
+                    <pre><span class="code-lang">python</span>
+from statsmodels.tsa.seasonal import seasonal_decompose, STL
+
+# Klasik Toplamsal Ayrıştırma
+add_decomp = seasonal_decompose(df["Sales"], model="additive", period=12)
+add_decomp.plot()
+
+# Eksik Veri Tamamlama (Lineer Enterpolasyon)
+df_missing = df.copy()
+# rastgele eksikler oluşturulmuş olsun...
+df_clean = df_missing.interpolate(method="time")
+                    </pre>
+                </div>
+            </div>
+
+            <!-- Konu 3 -->
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Hafta 5: Basit Yöntemler & Holt Üstel Düzeltme</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Zaman serilerinde en temel tahmin modelleri, karmaşık yöntemler kurulmadan önce referans (baseline) oluşturması açısından önemlidir.</p>
+                    
+                    <h3>Temel Tahmin Yöntemleri</h3>
+                    <ul>
+                        <li><b>Ortalama Yöntemi (Mean Forecast):</b> Gelecekteki tüm tahminler eğitim serisinin ortalamasına eşittir: \(\hat{y}_{T+h|T} = \bar{y}\)</li>
+                        <li><b>Naive Yöntemi (Naive Forecast):</b> Gelecekteki tüm tahminler son gözlenen değere eşittir: \(\hat{y}_{T+h|T} = y_T\)</li>
+                        <li><b>Drift (Eğilimli) Yöntemi:</b> Son gözlenen değerin üzerine serinin ilk ve son gözlemi arasındaki ortalama eğim eklenerek tahmin yapılır:
+                            <div class="formula-box">$$\hat{y}_{T+h|T} = y_T + \frac{h}{T-1} (y_T - y_1)$$</div>
+                        </li>
+                        <li><b>Hareketli Ortalama (Moving Average):</b> Son \(k\) dönemlik verinin ortalaması alınarak tahmin üretilir.</li>
+                    </ul>
+
+                    <h3>Holt Lineer Üstel Düzeltme (Holt's Linear Smoothing)</h3>
+                    <p>Trend içeren fakat mevsimsellik barındırmayan seriler için seviye (\(l_t\)) ve trend (\(b_t\)) denklemlerinden oluşan modeldir:</p>
+                    <div class="formula-box">
+                        Level: $$l_t = \alpha y_t + (1 - \alpha)(l_{t-1} + b_{t-1})$$<br>
+                        Trend: $$b_t = \beta(l_t - l_{t-1}) + (1 - \beta)b_{t-1}$$<br>
+                        Forecast: $$\hat{y}_{t+h|t} = l_t + hb_t$$
+                    </div>
+                    <p>\(\alpha\) ve \(\beta\) değerleri 0 ile 1 arasındadır. 1'e yakın değerler güncel değişimlere hızlı tepki verirken, 0'a yakın değerler daha pürüzsüz (smooth) sonuçlar üretir.</p>
+
+                    <h3>Python Kod Örneği</h3>
+                    <pre><span class="code-lang">python</span>
+from statsmodels.tsa.holtwinters import Holt
+
+# Holt lineer modelini eğit
+model_holt = Holt(train_data, initialization_method="estimated").fit()
+forecast = model_holt.forecast(steps=12)
+                    </pre>
+                </div>
+            </div>
+
+            <!-- Konu 4 -->
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Hafta 6-7: Durağanlık (Stationarity), ADF Testi & ARIMA Modelleri</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Zaman serisi analizinin en önemli sınav konularından biridir. Box-Jenkins metodolojisi olarak bilinen ARIMA modellerinin kurulabilmesi için serinin durağan olması şarttır.</p>
+                    
+                    <h3>Durağanlık (Stationarity) Nedir?</h3>
+                    <p>Serinin ortalama, varyans ve otokovaryans gibi istatistiksel özelliklerinin zaman boyunca sabit kalması durumudur. Trendli veya mevsimsel seriler durağan değildir.</p>
+
+                    <h3>Augmented Dickey-Fuller (ADF) Birim Kök Testi</h3>
+                    <p>Serinin durağan olup olmadığını istatistiksel olarak test eder:</p>
+                    <ul>
+                        <li><b>H₀ (Boş Hipotez):</b> Seri durağan değildir (birim kök vardır).</li>
+                        <li><b>H₁ (Alternatif Hipotez):</b> Seri durağandır.</li>
+                        <li>Eğer test sonucunda elde edilen <b>p-value < 0.05</b> ise H₀ hipotezi reddedilir ve serinin durağan olduğuna karar verilir.</li>
+                    </ul>
+
+                    <h3>Fark Alma (Differencing - d)</h3>
+                    <p>Seri durağan değilse, ardışık gözlemlerin farkı alınarak durağanlaştırılır. İlk fark (d=1): \(w_t = y_t - y_{t-1}\) doğrusal trendleri temizler.</p>
+
+                    <h3>ARIMA(p, d, q) Bileşenleri</h3>
+                    <ul>
+                        <li><b>p (Autoregressive - AR):</b> Serinin kendi geçmiş değerleri ile olan ilişkisi. PACF grafiğinde sönümlenme/kesilme (cut-off) aranarak belirlenir.</li>
+                        <li><b>d (Integrated - I):</b> Seriyi durağanlaştırmak için alınan fark sayısı.</li>
+                        <li><b>q (Moving Average - MA):</b> Serinin geçmiş hata terimleri ile olan ilişkisi. ACF grafiğinde sönümlenme/kesilme (cut-off) aranarak belirlenir.</li>
+                    </ul>
+
+                    <h3>Model Seçim Kriterleri (AIC & BIC)</h3>
+                    <p>Farklı p ve q değerleri denenerek kurulan modeller arasından en uygununu seçmek için Akaike Bilgi Kriteri (AIC) veya Bayesyen Bilgi Kriteri (BIC) kullanılır. <b>En düşük AIC veya BIC</b> değerine sahip model en iyisidir.</p>
+
+                    <h3>Python Kod Örneği</h3>
+                    <pre><span class="code-lang">python</span>
+from statsmodels.tsa.stattools import adfuller
+from statsmodels.tsa.arima.model import ARIMA
+
+# ADF Testi
+result = adfuller(df["Sales"])
+print(f"ADF İstatistiği: {result[0]}")
+print(f"p-değeri: {result[1]}")
+
+# ARIMA(1, 1, 1) Modeli Eğitimi
+model = ARIMA(train_data, order=(1, 1, 1))
+model_fit = model.fit()
+print(model_fit.summary())
+                    </pre>
+                </div>
+            </div>
+
+            <!-- Konu 5 -->
+            <div class="accordion-item">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Hafta 9-11: Regresyon & Makine Öğrenmesi (ML) Modelleri</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Modern zaman serisi analizinde, istatistiksel modellerin yanı sıra makine öğrenmesi algoritmaları da sıkça kullanılır.</p>
+                    
+                    <h3>Gecikme (Lag) Öznitelikleri Oluşturma</h3>
+                    <p>Makine öğrenmesi modelleri (SVR, Random Forest vb.) zaman serisi verisini doğrudan alamaz. Veriyi denetimli öğrenme (supervised learning) formatına getirmek için geçmiş gecikme (lag) değerleri girdi (X), mevcut değer ise çıktı (y) olarak ayarlanır:</p>
+                    <div class="formula-box">
+                        $$X_t = [y_{t-1}, y_{t-2}, \dots, y_{t-k}] \quad \to \quad y_t$$
+                    </div>
+
+                    <h3>Veri Ölçekleme (MinMaxScaler) Önemi</h3>
+                    <div class="alert alert-warning">
+                        <strong>Önemli Sınav Notu:</strong> SVR, Yapay Sinir Ağları (YSA/LSTM) gibi mesafe/gradyan tabanlı çalışan algoritmalar özniteliklerin ölçeklerine karşı çok duyarlıdır. Eğer veriler ölçeklenmezse büyük değerli gecikmeler modeli domine eder ve optimizasyon yakınsamaz. Bu nedenle <code>MinMaxScaler</code> ile veriler [0, 1] aralığına normalize edilmelidir. ARIMA veya Lineer Regresyon modellerinde ise ölçekleme zorunlu değildir.
+                    </div>
+
+                    <h3>Destek Vektör Regresyonu (SVR)</h3>
+                    <p>SVR, veriyi yüksek boyutlu bir uzayda doğrusal hale getirmek için kernel fonksiyonları (örneğin RBF kernel) kullanır. Sınav kodlarında kullanılan temel parametreler:</p>
+                    <ul>
+                        <li><b>C:</b> Hata toleransı cezalandırma parametresi.</li>
+                        <li><b>epsilon:</b> Hata kabul aralığı (margin width).</li>
+                        <li><b>gamma:</b> RBF kernelının etki yarıçapı.</li>
+                    </ul>
+
+                    <h3>LSTM (Long Short-Term Memory)</h3>
+                    <p>Yapay Sinir Ağlarında ardışık verilerin uzun vadeli bağımlılıklarını hafızasında tutmak için geliştirilmiş özel bir RNN hücresidir. LSTM modeline verilecek X_train girdisinin 3 boyutlu olmalıdır: <b>(Samples, Timesteps, Features)</b>.</p>
+
+                    <h3>Python Kod Örneği</h3>
+                    <pre><span class="code-lang">python</span>
+from sklearn.svm import SVR
+from sklearn.preprocessing import MinMaxScaler
+
+# Gecikme öznitelikleri (lag_1, lag_2, lag_3) oluşturma
+def create_lags(data, lag=3):
+    df_lag = data.copy()
+    for i in range(1, lag + 1):
+        df_lag[f"lag_{i}"] = df_lag["Sales"].shift(i)
+    return df_lag.dropna()
+
+df_lag = create_lags(df, lag=3)
+X = df_lag.drop("Sales", axis=1)
+y = df_lag["Sales"]
+
+# Ölçekleme
+scaler_X = MinMaxScaler()
+scaler_y = MinMaxScaler()
+
+X_scaled = scaler_X.fit_transform(X)
+y_scaled = scaler_y.fit_transform(y.values.reshape(-1, 1))
+
+# SVR Modeli
+svr = SVR(kernel="rbf", C=100, epsilon=0.1, gamma=0.1)
+svr.fit(X_scaled, y_scaled.ravel())
+                    </pre>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= İNTERAKTİF TEST TAB ================= -->
+        <section id="quiz" class="tab-content">
+            <div class="page-header">
+                <h1 class="page-title">Sınav Hazırlık Testi</h1>
+                <p class="page-desc">ENM316 sınavlarında çıkabilecek çoktan seçmeli sorularla kendinizi test edin. Her sorunun detaylı Türkçe çözüm açıklaması mevcuttur.</p>
+            </div>
+
+            <div class="quiz-container">
+                <!-- Quiz Area -->
+                <div id="quiz-card" class="question-card">
+                    <div class="question-header">
+                        <span id="quiz-badge" class="question-badge">Konu: Zaman Serisi Temelleri</span>
+                        <span id="quiz-progress" class="question-progress">Soru 1 / 15</span>
+                    </div>
+                    <div id="quiz-question" class="question-text">
+                        Yükleniyor...
+                    </div>
+                    <div id="quiz-options" class="options-list">
+                        <!-- Option buttons will be generated dynamically -->
+                    </div>
+                    
+                    <div id="quiz-explanation" class="explanation-box">
+                        <div class="explanation-title">💡 Detaylı Çözüm Açıklaması</div>
+                        <div id="quiz-explanation-text">Açıklama metni.</div>
+                    </div>
+
+                    <div class="quiz-controls">
+                        <button id="quiz-next-btn" class="btn" onclick="nextQuestion()" disabled>Sonraki Soru</button>
+                    </div>
+                </div>
+
+                <!-- Score / Result Area (Hidden initially) -->
+                <div id="quiz-result" class="question-card results-card" style="display: none;">
+                    <div class="results-score" id="results-score-text">12 / 15</div>
+                    <div class="results-feedback" id="results-feedback-text">Tebrikler! Çok başarılı bir sonuç.</div>
+                    <div class="results-breakdown" id="results-breakdown-text">Başarı Oranı: %80. Sınava hazırsın!</div>
+                    <button class="btn" onclick="resetQuiz()">Testi Tekrar Çöz</button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= SIMULATOR TAB ================= -->
+        <section id="simulator" class="tab-content">
+            <div class="page-header">
+                <h1 class="page-title">İnteraktif Tahmin Simülatörü</h1>
+                <p class="page-desc">Dersin temel tahmin modellerini tarayıcı üzerinden çalıştırın, parametreleri değiştirin ve performansları (MAE, RMSE, MAPE) canlı izleyin.</p>
+            </div>
+
+            <div class="simulator-layout">
+                <!-- Controls Panel -->
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <label class="control-label">Veri Seti Seçimi</label>
+                        <select id="sim-dataset" onchange="runSimulation()">
+                            <option value="shampoo">Şampuan Satışları (Aylık - 36 Gözlem)</option>
+                            <option value="sunspots">Güneş Lekeleri (Aylık - 300 Gözlem)</option>
+                            <option value="pjme">PJME Enerji Tüketimi (Günlük - 500 Gözlem)</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Eğitim Seti Oranı (%)</label>
+                        <input type="range" id="sim-split" min="50" max="95" value="80" oninput="updateSplitLabel(this.value)" onchange="runSimulation()">
+                        <div class="range-value">
+                            <span>Eğitim: <span id="sim-split-val">80</span>%</span>
+                            <span>Test: <span id="sim-test-val">20</span>%</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Tahmin Yöntemi</label>
+                        <select id="sim-method" onchange="toggleModelParams(); runSimulation();">
+                            <option value="naive">Naive Forecast (Son Değer)</option>
+                            <option value="mean">Mean Forecast (Ortalama)</option>
+                            <option value="drift">Drift Forecast (Eğilimli)</option>
+                            <option value="ma">Moving Average (Hareketli Ortalama)</option>
+                            <option value="holt">Holt's Linear Exponential Smoothing</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic parameters based on model -->
+                    <div id="param-ma-window" class="control-group" style="display: none;">
+                        <label class="control-label">MA Pencere Genişliği (k)</label>
+                        <input type="number" id="sim-ma-window" min="1" max="24" value="4" onchange="runSimulation()">
+                    </div>
+
+                    <div id="param-holt" class="control-group" style="display: none;">
+                        <label class="control-label">Level Alpha (\(\alpha\))</label>
+                        <input type="range" id="sim-holt-alpha" min="0" max="1" step="0.05" value="0.2" oninput="document.getElementById('val-alpha').innerText=this.value" onchange="runSimulation()">
+                        <div class="range-value">Değer: <span id="val-alpha">0.2</span></div>
+
+                        <label class="control-label" style="margin-top: 0.5rem;">Trend Beta (\(\beta\))</label>
+                        <input type="range" id="sim-holt-beta" min="0" max="1" step="0.05" value="0.1" oninput="document.getElementById('val-beta').innerText=this.value" onchange="runSimulation()">
+                        <div class="range-value">Değer: <span id="val-beta">0.1</span></div>
+                    </div>
+                </div>
+
+                <!-- Graph and Metrics Panel -->
+                <div class="chart-panel">
+                    <div class="card" style="padding: 1rem;">
+                        <canvas id="simChart" style="width: 100%; height: 400px;"></canvas>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-title">MAE (Mean Absolute Error)</div>
+                            <div class="metric-value" id="metric-mae">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">RMSE (Root Mean Squared Error)</div>
+                            <div class="metric-value" id="metric-rmse">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">MAPE (Mean Abs. Percentage Error)</div>
+                            <div class="metric-value" id="metric-mape">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Load data variables from generated script -->
+    <script src="viewer/study-data.js"></script>
+
+    <!-- UI Logic, Quiz and Simulation Logic -->
+    <script>
+        // Tab switching logic
+        function switchTab(tabId, el) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // Show target tab
+            document.getElementById(tabId).classList.add('active');
+
+            // Deactivate all nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            // Activate clicked item
+            el.classList.add('active');
+
+            // Special initializations
+            if(tabId === 'simulator') {
+                // Wait a split second to make sure canvas is rendered and correct size
+                setTimeout(() => {
+                    runSimulation();
+                }, 100);
+            }
+        }
+
+        // Accordion toggle
+        function toggleAccordion(el) {
+            const item = el.parentElement;
+            item.classList.toggle('active');
+        }
+
+        function updateSplitLabel(val) {
+            document.getElementById('sim-split-val').innerText = val;
+            document.getElementById('sim-test-val').innerText = 100 - val;
+        }
+
+        // ================= QUIZ ENGINE =================
+        const quizData = [
+            {
+                category: "Durağanlık & ADF Testi",
+                question: "Bir zaman serisine uygulanan Augmented Dickey-Fuller (ADF) testi sonucunda elde edilen p-değeri (p-value) 0.08 olarak bulunmuştur. Bu seriye ilişkin hangisi doğrudur?",
+                options: [
+                    "Seri durağandır, doğrudan ARIMA modeli kurulabilir.",
+                    "Seri durağan değildir (birim kök içerir), durağanlaştırmak için fark (differencing) alınmalıdır.",
+                    "Serinin varyansı durağan değildir, hemen Box-Cox dönüşümü yapılmalıdır.",
+                    "Serinin mevsimsel bileşeni yoktur."
+                ],
+                answer: 1,
+                explanation: "ADF testinde boş hipotez (H₀) serinin durağan olmadığı yönündedir. p-değeri (0.08) anlamlılık düzeyi olan 0.05'ten büyük olduğundan boş hipotez reddedilemez. Seri durağan değildir ve ARIMA kurulmadan önce d=1 veya d=2 mertebesinden fark alınmalıdır."
+            },
+            {
+                category: "ACF & PACF Yorumlama",
+                question: "Durağanlaştırılmış bir seride, otokorelasyon (ACF) grafiğinde ilk 2 gecikmeden sonra ani bir düşüş (cut-off) görülürken, PACF grafiğinde ise yavaşça azalan (exponentially decaying) bir dalgalanma görülmektedir. Bu seriye hangi modelin kurulması en uygundur?",
+                options: [
+                    "AR(2)",
+                    "MA(2)",
+                    "ARMA(2,2)",
+                    "Rastgele Yürüyüş (Random Walk)"
+                ],
+                answer: 1,
+                explanation: "ACF grafiğinin q gecikmesinden sonra sıfır sınırının içine düşerek kesilmesi (cut-off) ve PACF grafiğinin yavaşça sönümlenerek azalması, serinin MA(q) modeli olduğuna işaret eder. 2 gecikme sonrası kesildiği için MA(2) kurulmalıdır."
+            },
+            {
+                category: "ACF & PACF Yorumlama",
+                question: "Bir zaman serisinin kısmi otokorelasyon (PACF) grafiğinde ilk 3 gecikmede istatistiksel olarak anlamlı çizgiler bulunurken, 3. gecikmeden sonra tüm çizgiler sıfır sınırının içine girmekte (cut-off), ACF ise yavaşça azalmaktadır. Hangi model kurulmalıdır?",
+                options: [
+                    "AR(3)",
+                    "MA(3)",
+                    "ARIMA(0,1,3)",
+                    "ARMA(3,3)"
+                ],
+                answer: 0,
+                explanation: "PACF grafiğinin p gecikmesinden sonra aniden sıfıra kesilmesi (cut-off) ve ACF'in yavaşça dalgalanarak sönümlenmesi, serinin AR(p) modeline sahip olduğunu kanıtlar. 3 gecikmeden sonra kesildiği için AR(3) en uygun modeldir."
+            },
+            {
+                category: "Dönüşümler",
+                question: "Box-Cox dönüşüm formülünde lambda (λ) parametresi 0 (sıfır) olarak seçildiğinde, bu dönüşüm hangi fonksiyona eşdeğer olur?",
+                options: [
+                    "Karekök (Square root) dönüşümü",
+                    "Doğal Logaritma (Natural Logarithm) dönüşümü",
+                    "Ters (Reciprocal) dönüşüm",
+                    "Hiçbir dönüşüm yapılmaz, seri aynı kalır."
+                ],
+                answer: 1,
+                explanation: "Box-Cox dönüşümünde limit durumunda λ değeri 0'a giderken dönüşüm logaritmik dönüşüme (ln y_t) dönüşür. Varyansı trendle orantılı olarak artan serilerde heteroscedasticity problemini gidermek için kullanılır."
+            },
+            {
+                category: "Basit Yöntemler",
+                question: "Bir zaman serisinin ilk gözlemi y₁ = 100 ve son gözlemi y₁₀ = 190'dır (T = 10). Drift (Eğilimli) yöntemi kullanılarak bir sonraki dönem (h = 1) için yapılacak tahmin değeri kaç olur?",
+                options: [
+                    "190",
+                    "200",
+                    "210",
+                    "199"
+                ],
+                answer: 1,
+                explanation: "Drift yöntemi tahmin eğimi (slope) = (y_T - y_1) / (T - 1) formülü ile hesaplanır. Buradan slope = (190 - 100) / (10 - 1) = 90 / 9 = 10. Gelecek dönem (h=1) tahmini: y_T + h*slope = 190 + 10 = 200 olur."
+            },
+            {
+                category: "Özet İstatistikler",
+                question: "Bir zaman serisinin ortalaması 200 ve varyansı 400'dür. Bu serinin Değişim Katsayısı (Coefficient of Variation - CV) nedir?",
+                options: [
+                    "2.00",
+                    "0.05",
+                    "0.10",
+                    "0.50"
+                ],
+                answer: 2,
+                explanation: "CV = Standart Sapma / Ortalama formülü ile hesaplanır. Varyans 400 ise Standart Sapma = sqrt(400) = 20 olur. Buradan CV = 20 / 200 = 0.10 (%10) bulunur."
+            },
+            {
+                category: "Holt Üstel Düzeltme",
+                question: "Holt'un Lineer Üstel Düzeltme modelinde α (seviye) ve β (trend) düzeltme parametreleridir. Eğer serideki güncel trend değişimlerinin tahminlere çok hızlı yansımasını ve son trend hareketlerine yüksek ağırlık verilmesini istiyorsak β parametresi nasıl seçilmelidir?",
+                options: [
+                    "0'a yakın (örneğin 0.02)",
+                    "1'e yakın (örneğin 0.90)",
+                    "Tam olarak 0.50",
+                    "Trendin duyarlılığı β'ya değil, yalnızca α'ya bağlıdır."
+                ],
+                answer: 1,
+                explanation: "Üstel düzeltmede 1'e yakın parametre değerleri, modele gelen en son verilere yüksek ağırlık verir ve modelin hızlı tepki vermesini sağlar. Eğer β sıfıra yakın seçilseydi, model geçmiş trendin ağırlıklı ortalamasını alarak daha yavaş/stabil tepki verirdi."
+            },
+            {
+                category: "Eksik Veri",
+                question: "Mevsimsel döngüleri çok belirgin olan aylık bir elektrik tüketim verisindeki eksik değerleri tamamlamak için aşağıdaki yöntemlerden hangisi en az uygundur?",
+                options: [
+                    "Tüm serinin genel ortalaması ile doldurmak (Mean Imputation)",
+                    "Lineer enterpolasyon (Linear Interpolation)",
+                    "Forward fill (ffill) ile son gözlemi taşımak",
+                    "Geçmiş yılların aynı ayına ait tüketim ortalamalarını yerleştirmek"
+                ],
+                answer: 0,
+                explanation: "Mevsimsellik gösteren serilerde genel ortalamayı kullanmak (Mean Imputation) serinin mevsimsel yapısını tamamen yok eder ve tahmin gücünü sıfırlar. Doğrusal enterpolasyon veya mevsimsel indeks bazlı tarihsel ortalamalar çok daha iyi sonuçlar üretir."
+            },
+            {
+                category: "Model Seçimi",
+                question: "Aynı eğitim verisi üzerinde eğitilen dört farklı ARIMA modeline ait AIC değerleri elde edilmiştir. Bu modellere göre en uygun olanı hangisidir?",
+                options: [
+                    "Model A (AIC = 340.5)",
+                    "Model B (AIC = 322.1)",
+                    "Model C (AIC = 328.4)",
+                    "Model D (AIC = 315.8)"
+                ],
+                answer: 3,
+                explanation: "AIC (Akaike Bilgi Kriteri) model karmaşıklığı ile veri uyumu arasındaki dengeyi ölçer. AIC ne kadar küçükse model aşırı öğrenmeden (overfitting) o kadar uzak ve başarılıdır. En küçük değer Model D (315.8) olduğu için o seçilir."
+            },
+            {
+                category: "Makine Öğrenmesi",
+                question: "SVR (Destek Vektör Regresyonu) ve Yapay Sinir Ağları gibi modellerde MinMaxScaler (Ölçekleme) uygulanması neden zorunludur?",
+                options: [
+                    "Serideki mevsimsel bileşeni ortadan kaldırmak için.",
+                    "Uzaklık ve gradyan hesaplamalarında büyük ölçekli değişkenlerin modeli domine etmesini önlemek ve yakınsamayı hızlandırmak için.",
+                    "Serideki eksik değerleri doğrusal olarak doldurmak için.",
+                    "Serinin durağan olmasını sağlamak için."
+                ],
+                answer: 1,
+                explanation: "SVR ve LSTM gibi algoritmalar uzaklıkları, ağırlıkları ve gradyanları optimize eder. Farklı ölçeklerdeki girdiler kararsızlığa yol açar. MinMaxScaler tüm öznitelikleri [0, 1] arasına getirerek dengeli ve hızlı bir eğitim sağlar. ARIMA modellerinde ise ölçekleme gerekmez."
+            },
+            {
+                category: "ACF Güven Sınırları",
+                question: "Gözlem sayısı T = 100 olan durağan bir serinin ACF grafiğindeki gecikme katsayılarının anlamlı olup olmadığını belirleyen ±2/sqrt(T) sınır değerleri hangisidir?",
+                options: [
+                    "±0.02",
+                    "±0.20",
+                    "±0.50",
+                    "±0.10"
+                ],
+                answer: 1,
+                explanation: "Formül: ±2/sqrt(T). Gözlem sayısı T = 100 olduğundan, limitler ±2/sqrt(100) = ±2/10 = ±0.20 olarak hesaplanır. Bu sınırların dışına taşan ACF barları istatistiksel olarak sıfırdan farklıdır."
+            },
+            {
+                category: "Ayrıştırma",
+                question: "Bir zaman serisi grafiğinde trend yukarı doğru yükseldikçe mevsimsel dalgalanmaların genliğinin (yüksekliğinin) sabit kaldığı gözlemlenmiştir. Hangi ayrıştırma modeli kurulmalıdır?",
+                options: [
+                    "Çarpımsal (Multiplicative) Ayrıştırma",
+                    "Toplamsal (Additive) Ayrıştırma",
+                    "STL Ayrıştırma",
+                    "Box-Cox Ayrıştırması"
+                ],
+                answer: 1,
+                explanation: "Mevsimsel dalgalanma genliği trend seviyesinden bağımsız olarak sabit kalıyorsa, bu toplamsal (additive) bir ilişkiyi gösterir. Eğer trend yükseldikçe mevsimsel dalgalanma da büyüseydi çarpımsal (multiplicative) model kullanılırdı."
+            },
+            {
+                category: "LSTM Modelleri",
+                question: "Keras kütüphanesinde bir LSTM katmanına beslenecek girdi verisinin (X_train) 3 boyutlu (3D Tensor) yapıda olması gerekir. Bu boyutlar sırasıyla nelerdir?",
+                options: [
+                    "(Örnek Sayısı, Gecikme Adımı/Lag, Değişken Sayısı/Feature)",
+                    "(Değişken Sayısı, Örnek Sayısı, Varyans)",
+                    "(Ortalama, Standart Sapma, Gözlem Sayısı)",
+                    "(Tahmin Ufku, Gözlem Sayısı, Seviye)"
+                ],
+                answer: 0,
+                explanation: "LSTM modelleri sıralı verileri okuduğu için (samples, timesteps, features) şeklinde 3D girdi bekler. Burada samples satır sayısı, timesteps geriye doğru bakılan lag sayısı, features ise her adımda bulunan değişken sayısıdır (genelde 1)."
+            },
+            {
+                category: "ARIMA Parametreleri",
+                question: "Bir zaman serisi analizinde kurulan ARIMA(1, 1, 0) modeli aşağıdakilerden hangisini açıklar?",
+                options: [
+                    "1. dereceden hareketli ortalama alan, durağan bir model.",
+                    "1. dereceden farkı alınmış seriye uygulanan 1. dereceden otoregresif model (AR(1)).",
+                    "Durağan seriye uygulanan 1. dereceden hareketli ortalama modeli (MA(1)).",
+                    "Fark alınmamış ARMA(1,1) modeli."
+                ],
+                answer: 1,
+                explanation: "ARIMA(p, d, q) gösteriminde p=1 otoregresif terimi (AR), d=1 fark alma derecesini, q=0 ise hareketli ortalama terimini (MA) gösterir. Yani 1 kez farkı alınarak durağanlaştırılmış seriye AR(1) modeli kurulmuştur."
+            },
+            {
+                category: "Prophet Modeli",
+                question: "Meta Prophet kütüphanesinde zaman serisi tahmini yapılırken model genel olarak hangi bileşenlerin toplamsal birleşiminden oluşur?",
+                options: [
+                    "Trend, Mevsimsellik, Tatil Günleri ve Hata",
+                    "Otoregresyon, Hareketli Ortalama ve Fark",
+                    "Destek Vektörleri, Epsilon ve Çekirdek (Kernel)",
+                    "Seviye, Trend ve Eğri"
+                ],
+                answer: 0,
+                explanation: "Prophet, zaman serisini y(t) = g(t) + s(t) + h(t) + ε_t şeklinde modeller. Burada g(t) trendi, s(t) mevsimselliği (günlük/haftalık/yıllık), h(t) tatil etkilerini ve ε_t ise rastgele hata terimini ifade eder."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedOptionIndex = null;
+
+        function loadQuestion() {
+            selectedOptionIndex = null;
+            document.getElementById('quiz-next-btn').disabled = true;
+            document.getElementById('quiz-explanation').style.display = 'none';
+
+            const data = quizData[currentQuestionIndex];
+            document.getElementById('quiz-badge').innerText = `Konu: ${data.category}`;
+            document.getElementById('quiz-progress').innerText = `Soru ${currentQuestionIndex + 1} / ${quizData.length}`;
+            document.getElementById('quiz-question').innerText = data.question;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            data.options.forEach((option, idx) => {
+                const button = document.createElement('button');
+                button.className = 'option-button';
+                button.innerHTML = `
+                    <span>${option}</span>
+                    <span class="option-marker">${String.fromCharCode(65 + idx)}</span>
+                `;
+                button.onclick = () => selectOption(idx, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(index, buttonEl) {
+            if (selectedOptionIndex !== null) return; // Allow only one selection
+
+            selectedOptionIndex = index;
+            const data = quizData[currentQuestionIndex];
+            const allButtons = document.querySelectorAll('.option-button');
+
+            allButtons.forEach((btn, idx) => {
+                btn.classList.add('disabled');
+                if (idx === data.answer) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            if (index === data.answer) {
+                score++;
+            } else {
+                buttonEl.classList.add('wrong');
+            }
+
+            // Show explanation
+            document.getElementById('quiz-explanation-text').innerText = data.explanation;
+            document.getElementById('quiz-explanation').style.display = 'block';
+
+            // Enable next button
+            document.getElementById('quiz-next-btn').disabled = false;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-card').style.display = 'none';
+            const resultCard = document.getElementById('quiz-result');
+            resultCard.style.display = 'block';
+
+            const percentage = Math.round((score / quizData.length) * 100);
+            document.getElementById('results-score-text').innerText = `${score} / ${quizData.length}`;
+            
+            let feedback = "";
+            let recommendation = "";
+
+            if (percentage >= 85) {
+                feedback = "Mükemmel! Sınava Tamamen Hazırsın. 🚀";
+                recommendation = `Başarı Oranın: %${percentage}. Konulara son derece hakimsin. Başarılar dileriz!`;
+            } else if (percentage >= 60) {
+                feedback = "Güzel Sonuç! Ufak Tekrarlarla Harika Olabilir. 📈";
+                recommendation = `Başarı Oranın: %${percentage}. Özellikle yanlış yaptığın soruların konu özetlerini tekrar gözden geçirmelisin.`;
+            } else {
+                feedback = "Biraz Daha Çalışman Gerekiyor. 📚";
+                recommendation = `Başarı Oranın: %${percentage}. Konu Anlatımı sekmesindeki formülleri ve Python kod örneklerini dikkatlice incelemelisin.`;
+            }
+
+            document.getElementById('results-feedback-text').innerText = feedback;
+            document.getElementById('results-breakdown-text').innerText = recommendation;
+        }
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            document.getElementById('quiz-result').style.display = 'none';
+            document.getElementById('quiz-card').style.display = 'block';
+            loadQuestion();
+        }
+
+        // Initialize quiz
+        loadQuestion();
+
+
+        // ================= SIMULATOR ENGINE =================
+        let simChart = null;
+
+        function toggleModelParams() {
+            const method = document.getElementById('sim-method').value;
+            document.getElementById('param-ma-window').style.display = method === 'ma' ? 'block' : 'none';
+            document.getElementById('param-holt').style.display = method === 'holt' ? 'block' : 'none';
+        }
+
+        function runSimulation() {
+            const datasetName = document.getElementById('sim-dataset').value;
+            const splitPercent = parseFloat(document.getElementById('sim-split').value) / 100;
+            const method = document.getElementById('sim-method').value;
+
+            // Load data
+            if (!window.STUDY_DATA || !window.STUDY_DATA[datasetName]) {
+                console.error("Dataset not found.");
+                return;
+            }
+
+            const rawData = window.STUDY_DATA[datasetName];
+            const n = rawData.length;
+            const splitIdx = Math.round(n * splitPercent);
+
+            const trainData = rawData.slice(0, splitIdx);
+            const testData = rawData.slice(splitIdx);
+
+            const trainValues = trainData.map(d => d.value);
+            const testValues = testData.map(d => d.value);
+            const dates = rawData.map(d => d.time);
+
+            let forecastValues = [];
+
+            // Run forecasting algorithms in JS
+            if (method === 'naive') {
+                // Naive: repeat last training observation
+                const lastVal = trainValues[trainValues.length - 1];
+                forecastValues = Array(testValues.length).fill(lastVal);
+            } 
+            else if (method === 'mean') {
+                // Mean: average of all training observations
+                const sum = trainValues.reduce((a, b) => a + b, 0);
+                const mean = sum / trainValues.length;
+                forecastValues = Array(testValues.length).fill(mean);
+            } 
+            else if (method === 'drift') {
+                // Drift: y_T + h * slope
+                const y1 = trainValues[0];
+                const yT = trainValues[trainValues.length - 1];
+                const T = trainValues.length;
+                const slope = (yT - y1) / (T - 1);
+                for (let h = 1; h <= testValues.length; h++) {
+                    forecastValues.push(yT + h * slope);
+                }
+            } 
+            else if (method === 'ma') {
+                // Moving Average: forecast using rolling averages
+                const windowSize = parseInt(document.getElementById('sim-ma-window').value) || 4;
+                let history = [...trainValues];
+                for (let h = 0; h < testValues.length; h++) {
+                    const lastK = history.slice(-windowSize);
+                    const avg = lastK.reduce((a, b) => a + b, 0) / lastK.length;
+                    forecastValues.push(avg);
+                    history.push(avg);
+                }
+            } 
+            else if (method === 'holt') {
+                // Holt's Linear Exponential Smoothing
+                const alpha = parseFloat(document.getElementById('sim-holt-alpha').value);
+                const beta = parseFloat(document.getElementById('sim-holt-beta').value);
+
+                // Initialization
+                let l = [trainValues[0]];
+                let b = [trainValues[1] - trainValues[0]];
+
+                // Model fitting on Train
+                for (let t = 1; t < trainValues.length; t++) {
+                    const level = alpha * trainValues[t] + (1 - alpha) * (l[t-1] + b[t-1]);
+                    const trend = beta * (level - l[t-1]) + (1 - beta) * b[t-1];
+                    l.push(level);
+                    b.push(trend);
+                }
+
+                // Forecasting on Test
+                const lastL = l[l.length - 1];
+                const lastB = b[b.length - 1];
+                for (let h = 1; h <= testValues.length; h++) {
+                    forecastValues.push(lastL + h * lastB);
+                }
+            }
+
+            // Calculate Metrics
+            let mae = 0;
+            let mse = 0;
+            let mape = 0;
+
+            for (let i = 0; i < testValues.length; i++) {
+                const diff = testValues[i] - forecastValues[i];
+                mae += Math.abs(diff);
+                mse += Math.pow(diff, 2);
+                mape += Math.abs(diff / testValues[i]);
+            }
+
+            mae /= testValues.length;
+            const rmse = Math.sqrt(mse / testValues.length);
+            mape = (mape / testValues.length) * 100;
+
+            // Render Metrics
+            document.getElementById('metric-mae').innerText = mae.toFixed(2);
+            document.getElementById('metric-rmse').innerText = rmse.toFixed(2);
+            document.getElementById('metric-mape').innerText = mape.toFixed(2) + "%";
+
+            // Render Chart
+            renderChart(dates, trainValues, testValues, forecastValues, splitIdx);
+        }
+
+        function renderChart(dates, train, test, forecast, splitIdx) {
+            const ctx = document.getElementById('simChart').getContext('2d');
+
+            // Format forecast for plotting (padding with nulls for train period)
+            const forecastPlot = Array(train.length).fill(null).concat(forecast);
+            const testPlot = Array(train.length).fill(null).concat(test);
+
+            if (simChart) {
+                simChart.destroy();
+            }
+
+            simChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Eğitim Verisi (Train)',
+                            data: train,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: dates.length > 100 ? 0 : 2,
+                            fill: true
+                        },
+                        {
+                            label: 'Gerçek Test Verisi (Actual Test)',
+                            data: testPlot,
+                            borderColor: '#f8fafc',
+                            borderWidth: 2,
+                            pointRadius: dates.length > 100 ? 0 : 2,
+                            borderDash: [2, 2]
+                        },
+                        {
+                            label: 'Model Tahmini (Forecast)',
+                            data: forecastPlot,
+                            borderColor: '#ef4444',
+                            borderWidth: 3,
+                            pointRadius: dates.length > 100 ? 0 : 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#f8fafc',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255,255,255,0.05)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    family: 'Outfit'
+                                },
+                                maxTicksLimit: 12
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255,255,255,0.05)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

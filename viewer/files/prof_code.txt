@@ -1,0 +1,1293 @@
+
+--- ENM316_Week5.ipynb ---
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("ShampooSales.csv")
+display(df.head())
+print("Shape:", df.shape)
+print(df.dtypes)
+date_range = pd.date_range(start="1991-01", periods=len(df), freq="M")
+ts = pd.Series(df["Sales"].values, index=date_range)
+
+# Frekans kontrol
+
+print("Frekans:", ts.index.freq)
+
+ts.head()
+print(len(ts))
+plt.plot(ts)
+plt.show()
+# =========================
+# 4) Train/Test split
+# =========================
+train_size = int(len(ts) * 0.8)
+train = ts[:train_size]
+
+#test_size = len(ts) - train_size
+test = ts[train_size:]
+
+print('Train len:', len(train), 'Test len:', len(test))
+print('Train range:', train.index.min().date(), '-', train.index.max().date())
+print('Test  range:',  test.index.min().date(),  '-', test.index.max().date())
+
+plt.figure()
+plt.plot(train.index, train.values, label='Train')
+plt.plot(test.index, test.values, label='Test')
+plt.title('Train/Test split (WeeklySpend)')
+plt.legend()
+plt.show()
+
+from statsmodels.tsa.holtwinters import Holt
+from sklearn.linear_model import LinearRegression
+# =====================================
+# SIMPLE FORECASTING FUNCTIONS
+# =====================================
+
+def mean_forecast(train, horizon):
+    # Ortalama değeri bul
+    mean_value = train.mean()
+
+    # Horizon kadar aynı değeri üret
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(mean_value)
+
+    return forecasts
+
+
+def naive_forecast(train, horizon):
+    # Son gözlemi al
+    last_value = train.iloc[-1]
+
+    # Horizon kadar son değeri tekrar et
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(last_value)
+
+    return forecasts
+
+
+def drift_forecast(train, horizon):
+    # İlk ve son değer
+    first_value = train.iloc[0]
+    last_value = train.iloc[-1]
+
+    # Eğimi hesapla
+    n = len(train) - 1
+    slope = (last_value - first_value) / n
+
+    forecasts = []
+    for i in range(1, horizon + 1):
+        new_value = last_value + i * slope
+        forecasts.append(new_value)
+
+    return forecasts
+
+
+def moving_average_forecast(train, horizon, window):
+    history = list(train.copy())
+    forecasts = []
+
+    for i in range(horizon):
+        last_values = history[-window:]
+        avg_value = sum(last_values) / len(last_values)
+
+        forecasts.append(avg_value)
+        history.append(avg_value)
+
+    return forecasts
+
+def holt_forecast(train, h):
+    model = Holt(np.array(train), initialization_method="estimated").fit()
+    forecast = model.forecast(h)
+    return forecast
+
+def regression_forecast(train, h):
+    x_train = np.arange(len(train)).reshape(-1, 1)
+    y_train = np.array(train)
+
+    model = LinearRegression()
+    model.fit(x_train, y_train)
+
+    x_future = np.arange(len(train), len(train) + h).reshape(-1, 1)
+    forecast = model.predict(x_future)
+
+    return forecast
+
+from statsmodels.tsa.holtwinters import Holt
+from sklearn.linear_model import LinearRegression
+
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_absolute_percentage_error
+def evaluate_forecast(true, pred):
+    mae = mean_absolute_error(true, pred)
+    rmse = np.sqrt(mean_squared_error(true, pred))
+    mape = np.mean(np.abs((true - pred)/true))*100
+    return mae, rmse, mape
+h = len(test)
+
+mean_pred  = mean_forecast(train, h)
+naive_pred = naive_forecast(train, h)
+drift_pred = drift_forecast(train, h)
+ma4_pred   = moving_average_forecast(train, h, window=4)
+ma8_pred   = moving_average_forecast(train, h, window=8)
+reg_pred   = regression_forecast(train, h)
+holt_pred  = holt_forecast(train, h)
+
+
+# 🔹 Liste → Series çevir
+mean_pred  = pd.Series(mean_pred,  index=test.index)
+naive_pred = pd.Series(naive_pred, index=test.index)
+drift_pred = pd.Series(drift_pred, index=test.index)
+ma4_pred   = pd.Series(ma4_pred,   index=test.index)
+ma8_pred   = pd.Series(ma8_pred,   index=test.index)
+reg_pred   = pd.Series(reg_pred,   index=test.index)
+holt_pred  = pd.Series(holt_pred,  index=test.index)
+
+preds = {
+    "Mean": mean_pred,
+    "Naive": naive_pred,
+    "Drift": drift_pred,
+    "MA(4)": ma4_pred,
+    "MA(8)": ma8_pred,
+    "Regression": reg_pred,
+    "Holt": holt_pred
+}
+# =========================
+# METRİKLERİ HESAPLA
+# =========================
+mean_mae, mean_rmse, mean_mape   = evaluate_forecast(test, mean_pred)
+naive_mae, naive_rmse, naive_mape = evaluate_forecast(test, naive_pred)
+drift_mae, drift_rmse, drift_mape = evaluate_forecast(test, drift_pred)
+ma4_mae, ma4_rmse, ma4_mape       = evaluate_forecast(test, ma4_pred)
+ma8_mae, ma8_rmse, ma8_mape       = evaluate_forecast(test, ma8_pred)
+reg_mae, reg_rmse, reg_mape       = evaluate_forecast(test, reg_pred)
+holt_mae, holt_rmse, holt_mape    = evaluate_forecast(test, holt_pred)
+
+
+# =========================
+# PRINT
+# =========================
+print("MEAN       -> MAE:", mean_mae,  "RMSE:", mean_rmse,  "MAPE:", mean_mape)
+print("NAIVE      -> MAE:", naive_mae, "RMSE:", naive_rmse, "MAPE:", naive_mape)
+print("DRIFT      -> MAE:", drift_mae, "RMSE:", drift_rmse, "MAPE:", drift_mape)
+print("MA(4)      -> MAE:", ma4_mae,   "RMSE:", ma4_rmse,   "MAPE:", ma4_mape)
+print("MA(8)      -> MAE:", ma8_mae,   "RMSE:", ma8_rmse,   "MAPE:", ma8_mape)
+print("REGRESSION -> MAE:", reg_mae,   "RMSE:", reg_rmse,   "MAPE:", reg_mape)
+print("HOLT       -> MAE:", holt_mae,  "RMSE:", holt_rmse,  "MAPE:", holt_mape)
+
+
+# =========================
+# LISTELER
+# =========================
+methods = ["Mean", "Naive", "Drift", "MA(4)", "MA(8)", "Regression", "Holt"]
+
+mae_vals  = [mean_mae, naive_mae, drift_mae, ma4_mae, ma8_mae, reg_mae, holt_mae]
+rmse_vals = [mean_rmse, naive_rmse, drift_rmse, ma4_rmse, ma8_rmse, reg_rmse, holt_rmse]
+mape_vals = [mean_mape, naive_mape, drift_mape, ma4_mape, ma8_mape, reg_mape, holt_mape]
+
+
+# =========================
+# SONUÇ TABLOSU
+# =========================
+results_df = pd.DataFrame({
+    "Method": methods,
+    "MAE": mae_vals,
+    "RMSE": rmse_vals,
+    "MAPE": mape_vals
+})
+
+print("\nForecast Performance Results")
+print(results_df)
+
+
+# =========================
+# MAE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, mae_vals, marker="o")
+plt.title("MAE")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+# =========================
+# RMSE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, rmse_vals, marker="o")
+plt.title("RMSE")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+# =========================
+# MAPE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, mape_vals, marker="o")
+plt.title("MAPE (%)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+plt.figure()
+
+# Train ve Test
+plt.plot(train, label="Train")
+plt.plot(test, label="Test")
+
+# Tahminler
+plt.plot(preds["Mean"],  label="Mean")
+plt.plot(preds["Naive"], label="Naive")
+plt.plot(preds["Drift"], label="Drift")
+plt.plot(preds["MA(4)"], label="MA(4)")
+plt.plot(preds["MA(8)"], label="MA(8)")
+plt.plot(preds["Regression"], label="Regression")
+plt.plot(preds["Holt"], label="Holt")
+
+plt.title("Forecast Comparison")
+plt.legend()
+plt.show()
+
+--- ENM316_week3.ipynb ---
+# =========================
+# 0) Kurulum
+# =========================
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+#from dataclasses import dataclass
+
+
+df = pd.read_csv("monthly-sunspots.csv")
+display(df.head())
+print("Shape:", df.shape)
+print(df.dtypes)
+
+date_range = pd.date_range(start="1749-01-01", periods=len(df), freq="M")
+
+ts = pd.Series(df["Sunspots"].values, index=date_range)
+
+# Frekans kontrol
+
+print("Frekans:", ts.index.freq)
+
+ts.head()
+print(len(ts))
+
+date_range = pd.date_range(start="1749-01-01", periods=len(df), freq="M")
+
+ts = pd.Series(df["Sunspots"].values, index=date_range)
+
+# Frekans kontrol
+
+print("Frekans:", ts.index.freq)
+
+ts.head()
+print(len(ts))
+
+plt.plot(ts)
+plt.title("Sunspots")
+plt.xlabel("Year")
+plt.show()
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from statsmodels.tsa.stattools import acf
+from statsmodels.tsa.seasonal import seasonal_decompose
+
+from statsmodels.graphics.tsaplots import plot_acf
+plot_acf(ts,lags=360)
+plt.show()
+
+plt.rcParams['figure.figsize'] = (20, 10)
+# seasonal_decompose düzenli frekans ister; asfreq("MS") yaptığımız için uygundur.
+add_decomp = seasonal_decompose(ts, model="additive", period=12)
+
+# Additive plots
+add_decomp.plot()
+plt.suptitle("Classical Decomposition - Additive", y=1.02)
+plt.show()
+
+total_missing = df["Sunspots"].isna().sum()
+print("\nToplam eksik Sunspots:", total_missing)
+# =========================
+# 4) Train/Test split
+# =========================
+train_size = int(len(ts) * 0.8)
+train = ts[:train_size]
+
+#test_size = len(ts) - train_size
+test = ts[train_size:]
+
+
+print('Train len:', len(train), 'Test len:', len(test))
+print('Train range:', train.index.min().date(), '-', train.index.max().date())
+print('Test  range:',  test.index.min().date(),  '-', test.index.max().date())
+
+plt.figure()
+plt.plot(train.index, train.values, label='Train')
+plt.plot(test.index, test.values, label='Test')
+plt.title('Train/Test split (WeeklySpend)')
+plt.legend()
+plt.show()
+
+# =====================================
+# SIMPLE FORECASTING FUNCTIONS
+# =====================================
+
+def mean_forecast(train, horizon):
+    # Ortalama değeri bul
+    mean_value = train.mean()
+
+    # Horizon kadar aynı değeri üret
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(mean_value)
+
+    return forecasts
+
+
+def naive_forecast(train, horizon):
+    # Son gözlemi al
+    last_value = train.iloc[-1]
+
+    # Horizon kadar son değeri tekrar et
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(last_value)
+
+    return forecasts
+
+
+def drift_forecast(train, horizon):
+    # İlk ve son değer
+    first_value = train.iloc[0]
+    last_value = train.iloc[-1]
+
+    # Eğimi hesapla
+    n = len(train) - 1
+    slope = (last_value - first_value) / n
+
+    forecasts = []
+    for i in range(1, horizon + 1):
+        new_value = last_value + i * slope
+        forecasts.append(new_value)
+
+    return forecasts
+
+
+def moving_average_forecast(train, horizon, window):
+    history = list(train.copy())
+    forecasts = []
+
+    for i in range(horizon):
+        last_values = history[-window:]
+        avg_value = sum(last_values) / len(last_values)
+
+        forecasts.append(avg_value)
+        history.append(avg_value)
+
+    return forecasts
+h = len(test)
+
+mean_pred  = mean_forecast(train, h)
+naive_pred = naive_forecast(train, h)
+drift_pred = drift_forecast(train, h)
+ma4_pred   = moving_average_forecast(train, h, window=4)
+ma8_pred   = moving_average_forecast(train, h, window=8)
+
+# 🔹 Liste → Series çevir
+mean_pred  = pd.Series(mean_pred,  index=test.index)
+naive_pred = pd.Series(naive_pred, index=test.index)
+drift_pred = pd.Series(drift_pred, index=test.index)
+ma4_pred   = pd.Series(ma4_pred,   index=test.index)
+ma8_pred   = pd.Series(ma8_pred,   index=test.index)
+
+preds = {
+    "Mean": mean_pred,
+    "Naive": naive_pred,
+    "Drift": drift_pred,
+    "MA(4)": ma4_pred,
+    "MA(8)": ma8_pred
+}
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_absolute_percentage_error
+mean_mae = mean_absolute_error(test, preds['Mean'])
+mean_rmse = np.sqrt(mean_squared_error(test, preds['Mean']))
+mean_mape = mean_absolute_percentage_error(test, preds['Mean'])
+
+naive_mae = mean_absolute_error(test, preds['Naive'])
+naive_rmse = np.sqrt(mean_squared_error(test, preds['Naive']))
+naive_mape = mean_absolute_percentage_error(test, preds['Naive'])
+
+drift_mae = mean_absolute_error(test, preds['Drift'])
+drift_rmse = np.sqrt(mean_squared_error(test, preds['Drift']))
+drift_mape = mean_absolute_percentage_error(test, preds['Drift'])
+
+ma4_mae = mean_absolute_error(test, preds['MA(4)'])
+ma4_rmse = np.sqrt(mean_squared_error(test, preds['MA(4)']))
+ma4_mape = mean_absolute_percentage_error(test, preds['MA(4)'])
+
+ma8_mae = mean_absolute_error(test, preds['MA(8)'])
+ma8_rmse = np.sqrt(mean_squared_error(test, preds['MA(8)']))
+ma8_mape = mean_absolute_percentage_error(test, preds['MA(8)'])
+
+
+
+
+# =========================
+# PRINT
+# =========================
+print("MEAN  -> MAE:", mean_mae,  "RMSE:", mean_rmse,  "MAPE:", mean_mape)
+print("NAIVE -> MAE:", naive_mae, "RMSE:", naive_rmse, "MAPE:", naive_mape)
+print("DRIFT -> MAE:", drift_mae, "RMSE:", drift_rmse, "MAPE:", drift_mape)
+print("MA(4) -> MAE:", ma4_mae,   "RMSE:", ma4_rmse,   "MAPE:", ma4_mape)
+print("MA(8) -> MAE:", ma8_mae,   "RMSE:", ma8_rmse,   "MAPE:", ma8_mape)
+
+
+# =========================
+# LISTELER
+# =========================
+methods = ["Mean","Naive","Drift","MA(4)","MA(8)"]
+
+mae_vals  = [mean_mae,  naive_mae,  drift_mae,  ma4_mae,  ma8_mae]
+rmse_vals = [mean_rmse, naive_rmse, drift_rmse, ma4_rmse, ma8_rmse]
+mape_vals = [mean_mape*100, naive_mape*100, drift_mape*100, ma4_mape*100, ma8_mape*100]
+
+
+# =========================
+# MAE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8,4))
+plt.plot(methods, mae_vals, marker="o")
+plt.title("MAE")
+plt.show()
+
+
+# =========================
+# RMSE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8,4))
+plt.plot(methods, rmse_vals, marker="o")
+plt.title("RMSE")
+plt.show()
+
+
+# =========================
+# MAPE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8,4))
+plt.plot(methods, mape_vals, marker="o")
+plt.title("MAPE (%)")
+plt.show()
+plt.figure()
+
+# Train ve Test
+plt.plot(train, label="Train")
+plt.plot(test, label="Test")
+
+# Tahminler
+plt.plot(preds["Mean"],  label="Mean")
+plt.plot(preds["Naive"], label="Naive")
+plt.plot(preds["Drift"], label="Drift")
+plt.plot(preds["MA(4)"], label="MA(4)")
+plt.plot(preds["MA(8)"], label="MA(8)")
+
+plt.title("Forecast Comparison")
+plt.legend()
+plt.show()
+
+--- ENM316_Week5+arima.ipynb ---
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+df = pd.read_csv("ShampooSales.csv")
+display(df.head())
+print("Shape:", df.shape)
+print(df.dtypes)
+date_range = pd.date_range(start="1991-01", periods=len(df), freq="M")
+ts = pd.Series(df["Sales"].values, index=date_range)
+
+# Frekans kontrol
+
+print("Frekans:", ts.index.freq)
+
+ts.head()
+print(len(ts))
+plt.plot(ts)
+plt.show()
+# =========================
+# 4) Train/Test split
+# =========================
+train_size = int(len(ts) * 0.8)
+train = ts[:train_size]
+
+#test_size = len(ts) - train_size
+test = ts[train_size:]
+
+print('Train len:', len(train), 'Test len:', len(test))
+print('Train range:', train.index.min().date(), '-', train.index.max().date())
+print('Test  range:',  test.index.min().date(),  '-', test.index.max().date())
+
+plt.figure()
+plt.plot(train.index, train.values, label='Train')
+plt.plot(test.index, test.values, label='Test')
+plt.title('Train/Test split (WeeklySpend)')
+plt.legend()
+plt.show()
+
+from statsmodels.tsa.holtwinters import Holt
+from sklearn.linear_model import LinearRegression
+# =====================================
+# SIMPLE FORECASTING FUNCTIONS
+# =====================================
+
+def mean_forecast(train, horizon):
+    # Ortalama değeri bul
+    mean_value = train.mean()
+
+    # Horizon kadar aynı değeri üret
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(mean_value)
+
+    return forecasts
+
+
+def naive_forecast(train, horizon):
+    # Son gözlemi al
+    last_value = train.iloc[-1]
+
+    # Horizon kadar son değeri tekrar et
+    forecasts = []
+    for i in range(horizon):
+        forecasts.append(last_value)
+
+    return forecasts
+
+
+def drift_forecast(train, horizon):
+    # İlk ve son değer
+    first_value = train.iloc[0]
+    last_value = train.iloc[-1]
+
+    # Eğimi hesapla
+    n = len(train) - 1
+    slope = (last_value - first_value) / n
+
+    forecasts = []
+    for i in range(1, horizon + 1):
+        new_value = last_value + i * slope
+        forecasts.append(new_value)
+
+    return forecasts
+
+
+def moving_average_forecast(train, horizon, window):
+    history = list(train.copy())
+    forecasts = []
+
+    for i in range(horizon):
+        last_values = history[-window:]
+        avg_value = sum(last_values) / len(last_values)
+
+        forecasts.append(avg_value)
+        history.append(avg_value)
+
+    return forecasts
+
+def holt_forecast(train, h):
+    model = Holt(np.array(train), initialization_method="estimated").fit()
+    forecast = model.forecast(h)
+    return forecast
+
+def regression_forecast(train, h):
+    x_train = np.arange(len(train)).reshape(-1, 1)
+    y_train = np.array(train)
+
+    model = LinearRegression()
+    model.fit(x_train, y_train)
+
+    x_future = np.arange(len(train), len(train) + h).reshape(-1, 1)
+    forecast = model.predict(x_future)
+
+    return forecast
+
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_absolute_percentage_error
+def evaluate_forecast(true, pred):
+    mae = mean_absolute_error(true, pred)
+    rmse = np.sqrt(mean_squared_error(true, pred))
+    mape = np.mean(np.abs((true - pred)/true))*100
+    return mae, rmse, mape
+h = len(test)
+
+mean_pred  = mean_forecast(train, h)
+naive_pred = naive_forecast(train, h)
+drift_pred = drift_forecast(train, h)
+ma4_pred   = moving_average_forecast(train, h, window=4)
+ma8_pred   = moving_average_forecast(train, h, window=8)
+reg_pred   = regression_forecast(train, h)
+holt_pred  = holt_forecast(train, h)
+
+
+# 🔹 Liste → Series çevir
+mean_pred  = pd.Series(mean_pred,  index=test.index)
+naive_pred = pd.Series(naive_pred, index=test.index)
+drift_pred = pd.Series(drift_pred, index=test.index)
+ma4_pred   = pd.Series(ma4_pred,   index=test.index)
+ma8_pred   = pd.Series(ma8_pred,   index=test.index)
+reg_pred   = pd.Series(reg_pred,   index=test.index)
+holt_pred  = pd.Series(holt_pred,  index=test.index)
+
+preds = {
+    "Mean": mean_pred,
+    "Naive": naive_pred,
+    "Drift": drift_pred,
+    "MA(4)": ma4_pred,
+    "MA(8)": ma8_pred,
+    "Regression": reg_pred,
+    "Holt": holt_pred
+}
+# =========================
+# METRİKLERİ HESAPLA
+# ========================
+mean_mae = mean_absolute_error(test, mean_pred)
+mean_mse = mean_squared_error(test, mean_pred)
+mean_mape = mean_absolute_percentage_error(test, mean_pred)
+
+mean_mae, mean_rmse, mean_mape   = evaluate_forecast(test, mean_pred)
+naive_mae, naive_rmse, naive_mape = evaluate_forecast(test, naive_pred)
+drift_mae, drift_rmse, drift_mape = evaluate_forecast(test, drift_pred)
+ma4_mae, ma4_rmse, ma4_mape       = evaluate_forecast(test, ma4_pred)
+ma8_mae, ma8_rmse, ma8_mape       = evaluate_forecast(test, ma8_pred)
+reg_mae, reg_rmse, reg_mape       = evaluate_forecast(test, reg_pred)
+holt_mae, holt_rmse, holt_mape    = evaluate_forecast(test, holt_pred)
+
+
+# =========================
+# PRINT
+# =========================
+print("MEAN       -> MAE:", mean_mae,  "RMSE:", mean_rmse,  "MAPE:", mean_mape)
+print("NAIVE      -> MAE:", naive_mae, "RMSE:", naive_rmse, "MAPE:", naive_mape)
+print("DRIFT      -> MAE:", drift_mae, "RMSE:", drift_rmse, "MAPE:", drift_mape)
+print("MA(4)      -> MAE:", ma4_mae,   "RMSE:", ma4_rmse,   "MAPE:", ma4_mape)
+print("MA(8)      -> MAE:", ma8_mae,   "RMSE:", ma8_rmse,   "MAPE:", ma8_mape)
+print("REGRESSION -> MAE:", reg_mae,   "RMSE:", reg_rmse,   "MAPE:", reg_mape)
+print("HOLT       -> MAE:", holt_mae,  "RMSE:", holt_rmse,  "MAPE:", holt_mape)
+
+
+# =========================
+# LISTELER
+# =========================
+methods = ["Mean", "Naive", "Drift", "MA(4)", "MA(8)", "Regression", "Holt"]
+
+mae_vals  = [mean_mae, naive_mae, drift_mae, ma4_mae, ma8_mae, reg_mae, holt_mae]
+rmse_vals = [mean_rmse, naive_rmse, drift_rmse, ma4_rmse, ma8_rmse, reg_rmse, holt_rmse]
+mape_vals = [mean_mape, naive_mape, drift_mape, ma4_mape, ma8_mape, reg_mape, holt_mape]
+
+
+# =========================
+# SONUÇ TABLOSU
+# =========================
+results_df = pd.DataFrame({
+    "Method": methods,
+    "MAE": mae_vals,
+    "RMSE": rmse_vals,
+    "MAPE": mape_vals
+})
+
+print("\nForecast Performance Results")
+print(results_df)
+
+
+# =========================
+# MAE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, mae_vals, marker="o")
+plt.title("MAE")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+# =========================
+# RMSE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, rmse_vals, marker="o")
+plt.title("RMSE")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+# =========================
+# MAPE GRAFİĞİ
+# =========================
+plt.figure(figsize=(8, 4))
+plt.plot(methods, mape_vals, marker="o")
+plt.title("MAPE (%)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+plt.figure(figsize=(10,5))
+plt.plot(ts)
+plt.title("Original Series")
+plt.show()
+
+# =========================
+# 4) Differencing (d=1)
+# =========================
+ts_diff = ts.diff().dropna()
+
+plt.figure(figsize=(10,5))
+plt.plot(ts_diff)
+plt.title("Differenced Series (d=1)")
+plt.show()
+
+plot_acf(ts_diff, lags=10)
+plt.title("ACF")
+plt.show()
+
+plot_pacf(ts_diff, lags=10)
+plt.title("PACF")
+plt.show()
+# =========================
+# 4) Train/Test split
+# =========================
+train_size = int(len(ts) * 0.8)
+train = ts[:train_size]
+
+#test_size = len(ts) - train_size
+test = ts[train_size:]
+
+print('Train len:', len(train), 'Test len:', len(test))
+print('Train range:', train.index.min().date(), '-', train.index.max().date())
+print('Test  range:',  test.index.min().date(),  '-', test.index.max().date())
+
+plt.figure()
+plt.plot(train.index, train.values, label='Train')
+plt.plot(test.index, test.values, label='Test')
+plt.title('Train/Test split (WeeklySpend)')
+plt.legend()
+plt.show()
+
+model = ARIMA(train, order=(1,1,1))
+model_fit = model.fit()
+print(model_fit.summary())
+
+forecast = model_fit.forecast(steps=len(test))
+forecast.index = test.index
+
+# =========================
+# 9) Plot results
+# =========================
+plt.figure(figsize=(10,5))
+plt.plot(train, label="Train")
+plt.plot(test, label="Test")
+plt.plot(forecast, label="Forecast")
+plt.legend()
+plt.title("ARIMA Forecast")
+plt.show()
+p_values = [0,1,2,3]
+d_values = [0,1,2]
+q_values = [0,1,2,3]
+
+results = []
+
+for p in p_values:
+    for d in d_values:
+        for q in q_values:
+
+            model = ARIMA(train, order=(p,d,q)).fit()
+
+            print(f"ARIMA({p},{d},{q}) -> AIC: {model.aic:.2f}")
+
+            results.append(((p,d,q), model.aic))
+
+
+# =========================
+# 6) Select best model
+# =========================
+best_order = sorted(results, key=lambda x: x[1])[0][0]
+
+print("\nBest model:", best_order)
+
+
+# =========================
+# 7) Fit best model
+# =========================
+best_model = ARIMA(train, order=best_order).fit()
+
+
+best_model.summary()
+
+# =========================
+forecast = best_model.forecast(steps=len(test))
+forecast.index = test.index
+
+# =========================
+# 9) Plot
+# =========================
+plt.figure(figsize=(10,5))
+plt.plot(train, label="Train")
+plt.plot(test, label="Test")
+plt.plot(forecast, label=f"Forecast {best_order}")
+plt.legend()
+plt.title("ARIMA Forecast")
+plt.show()
+from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_absolute_percentage_error
+mae_arima = mean_absolute_error(test, forecast)
+rmse_arima = np.sqrt(mean_squared_error(test, forecast))
+mape_arima = mean_absolute_percentage_error(test, forecast)
+
+
+print(mae_arima, rmse_arima, mape_arima)
+
+--- ENM316_week1&2.ipynb ---
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+from statsmodels.datasets import get_rdataset
+
+# R datasets içinden çekiyoruz
+data = get_rdataset("AirPassengers").data
+
+data.head()
+
+date_range = pd.date_range(start="1949-01-01", periods=len(data), freq="M")
+
+ts = pd.Series(data["value"].values, index=date_range)
+
+# Frekans kontrol
+
+print("Frekans:", ts.index.freq)
+
+ts.head()
+plt.figure(figsize=(12,5))
+plt.plot(ts, marker='o')
+plt.title("AirPassengers Time Series")
+plt.xlabel("Year")
+plt.ylabel("Number of Passengers")
+plt.show()
+mean_value = ts.mean()
+std_value = ts.std()
+min_value = ts.min()
+max_value = ts.max()
+range_value = max_value - min_value
+cv = std_value / mean_value
+
+print("Mean:", round(mean_value,2))
+print("Standard Deviation:", round(std_value,2))
+print("Minimum:", min_value)
+print("Maximum:", max_value)
+print("Range:", range_value)
+print("Coefficient of Variation:", round(cv,4))
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from statsmodels.tsa.stattools import acf
+from statsmodels.tsa.seasonal import STL, seasonal_decompose
+url = "https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv"
+df = pd.read_csv(url)
+
+df.head()
+# Tarih sütununu datetime yap, index ata
+df["Month"] = pd.to_datetime(df["Month"])
+df = df.set_index("Month")
+
+# Seriyi seç
+y = df["Passengers"].astype(float)
+
+# Frekans (ay başı) zorla: eksik ay varsa da düzenli index oluşturur
+y = y.asfreq("MS")
+
+y.head(), y.index.freq
+plt.figure()
+plt.plot(y)
+plt.title("AirPassengers - Monthly Passengers")
+plt.xlabel("Time")
+plt.ylabel("Passengers")
+plt.show()
+mean_ = y.mean()
+min_  = y.min()
+max_  = y.max()
+range_ = max_ - min_
+var_  = y.var(ddof=1)     # sample variance
+std_  = y.std(ddof=1)     # sample std
+cv_   = std_ / mean_      # coefficient of variation
+
+summary = pd.DataFrame({
+    "mean":[mean_],
+    "min":[min_],
+    "max":[max_],
+    "range":[range_],
+    "variance (sample)":[var_],
+    "std (sample)":[std_],
+    "CV":[cv_]
+})
+
+summary
+y_lag1 = y.shift(1)
+
+pair = pd.concat([y, y_lag1], axis=1)
+pair.columns = ["y", "y_lag1"]
+pair = pair.dropna()
+
+
+cov_ = pair["y"].cov(pair["y_lag1"])
+corr_ = pair["y"].corr(pair["y_lag1"])
+
+cov_, corr_
+pair.corr()
+# nlags: kaç gecikmeye kadar
+#FFT = Fast Fourier Transform
+nlags = 36
+acf_vals = acf(y.dropna(), nlags=nlags, fft=True)
+
+acf_table = pd.DataFrame({
+    "lag": np.arange(len(acf_vals)),
+    "acf": acf_vals
+})
+acf_table.head(10)
+#T = y.dropna().shape[0]
+bound = 2 / np.sqrt(T)
+
+#ayrık (discrete) verileri çubuk şeklinde göstermek
+plt.stem(acf_table["lag"], acf_table["acf"], basefmt=" ")
+plt.axhline(bound, linestyle="--")
+plt.axhline(-bound, linestyle="--")
+plt.title(f"ACF (nlags={nlags})  with ±2/sqrt(T) bounds")
+plt.xlabel("Lag")
+plt.ylabel("ACF")
+plt.show()
+
+bound
+
+from statsmodels.graphics.tsaplots import plot_acf
+plot_acf(y,lags=36)
+plt.show()
+
+y_log = np.log(y)
+
+plt.plot(y, label="original")
+plt.plot(y_log, label="log")
+plt.title("Original vs Log transform")
+plt.legend()
+plt.show()
+y_sqrt = np.sqrt(y)
+
+plt.plot(y)
+plt.plot(y_sqrt)
+plt.title("Sqrt transform")
+plt.show()
+from scipy.stats import boxcox
+
+y_bc, lam = boxcox(y)  # otomatik lambda seçer
+
+
+plt.plot(y.index, y_bc)
+plt.title(f"Box-Cox transform (lambda={lam:.3f})")
+plt.show()
+
+lam
+# seasonal_decompose düzenli frekans ister; asfreq("MS") yaptığımız için uygundur.
+add_decomp = seasonal_decompose(y, model="additive", period=12)
+mul_decomp = seasonal_decompose(y, model="multiplicative", period=12)
+
+# Additive plots
+add_decomp.plot()
+plt.suptitle("Classical Decomposition - Additive", y=1.02)
+plt.show()
+
+# Multiplicative plots
+mul_decomp.plot()
+plt.suptitle("Classical Decomposition - Multiplicative", y=1.02)
+plt.show()
+stl = STL(y, period=12, robust=True)
+stl_res = stl.fit()
+
+stl_res.plot()
+plt.show()
+
+plt.figure()
+plt.plot(stl_res.trend)
+plt.title("STL Trend")
+plt.show()
+
+plt.figure()
+plt.plot(stl_res.seasonal)
+plt.title("STL Seasonal")
+plt.show()
+
+plt.figure()
+plt.plot(stl_res.resid)
+plt.title("STL Remainder (Residual)")
+plt.show()
+print(stl_res.trend, stl_res.seasonal, stl_res.resid)
+# 12 aylık basit MA (örnek)
+ma_12 = y.rolling(window=12, center=True).mean()
+
+plt.figure()
+plt.plot(y, label="y")
+plt.plot(ma_12, label="12-MA (centered)")
+plt.title("Moving Average Smoothing")
+plt.legend()
+plt.show()
+y_miss = y.copy()
+
+missing_size=int(0.10 * y_miss.dropna().shape[0])
+# örnek: rastgele %10 nokta eksilt
+rng = np.random.default_rng(42)
+miss_idx = rng.choice(
+    y_miss.index,
+    size= missing_size,
+    replace=False
+)
+
+y_miss.loc[miss_idx] = np.nan
+
+print("Missing ratio:", y_miss.isna().mean())
+
+plt.figure()
+plt.plot(y_miss)
+plt.title("Series with Missing Values")
+plt.show()
+fills = {}
+
+fills["mean"] = y_miss.fillna(y_miss.mean())
+fills["median"] = y_miss.fillna(y_miss.median())
+fills["mode"] = y_miss.fillna(y_miss.mode()[0])
+fills["zero"] = y_miss.fillna(0)
+
+# Next observation carried backward  (backfill)
+fills["bfill"] = y_miss.bfill()
+
+# Last observation carried forward (ffill)
+fills["ffill"] = y_miss.ffill()
+
+# Linear interpolation
+fills["interpolation_linear"] = y_miss.interpolate(method="time")
+
+
+y_filled = pd.concat([
+    y_miss,
+    fills["mean"],
+    fills["median"],
+    fills["mode"],
+    fills["zero"],
+    fills["bfill"],
+    fills["ffill"],
+    fills["interpolation_linear"]
+], axis=1)
+
+y_filled.columns = ["original_with_nan"] + list(fills.keys())
+check.head(50)
+plt.figure(figsize=(15, 12))
+
+plt.plot(fills["mean"], label="Mean")
+plt.plot(fills["median"], label="Median")
+plt.plot(fills["mode"], label="Mode")
+plt.plot(fills["zero"], label="Zero")
+plt.plot(fills["bfill"], label="Backfill")
+plt.plot(fills["ffill"], label="Forward fill")
+plt.plot(fills["interpolation_linear"], label="Linear Interpolation")
+
+# En sona: orijinal eksikli seri
+plt.plot(y_miss, label="Original (with NaN)", linewidth=3)
+
+plt.title("Series with Missing Values and Imputation Methods")
+plt.legend(loc="upper left", fontsize=10)
+plt.show()
+
+--- ENM316_week11.ipynb ---
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.svm import SVR
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.metrics import mean_squared_error
+
+from keras.models import Sequential
+from keras.layers import LSTM, Dense
+
+from prophet import Prophet
+import pandas as pd
+
+df = pd.read_csv("ShampooSales.csv")
+
+# direkt datetime
+df['Time'] = pd.to_datetime(df['Time'], format='%Y-%m')
+
+# index yap
+df = df.set_index('Time')
+
+print(df.head())
+def create_lag_features(data, lag=3):
+    df_lag = data.copy()
+
+    for i in range(1, lag+1):
+        df_lag[f'lag_{i}'] = df_lag['Sales'].shift(i)
+
+    df_lag.dropna(inplace=True)
+    return df_lag
+
+lag_value = 3
+df_lag = create_lag_features(df, lag=lag_value)
+
+print(df_lag.head())
+
+train_size = int(len(df_lag) * 0.8)
+
+train = df_lag[:train_size]
+test = df_lag[train_size:]
+
+X_train = train.drop('Sales', axis=1)
+y_train = train['Sales']
+
+X_test = test.drop('Sales', axis=1)
+y_test = test['Sales']
+for i in range(len(train)):
+  print(X_train.iloc[i], y_train.iloc[i])
+scaler_X = MinMaxScaler()
+
+scaler_y = MinMaxScaler()
+
+X_train_scaled = scaler_X.fit_transform(X_train)
+X_test_scaled = scaler_X.transform(X_test)
+
+y_train_scaled = scaler_y.fit_transform(y_train.values.reshape(-1,1))
+
+
+svr = SVR(
+    kernel='rbf',
+    C=100,          # daha yüksek penalty
+    epsilon=0.1,    # hata toleransı
+    gamma=0.1       # kernel etkisi
+)
+
+svr.fit(X_train_scaled, y_train_scaled.ravel())
+
+y_pred_svr = svr.predict(X_test_scaled)
+y_pred_svr = scaler_y.inverse_transform(y_pred_svr.reshape(-1,1))
+
+
+print("SVR RMSE:", np.sqrt(mean_squared_error(y_test, y_pred_svr)))
+from keras.models import Sequential
+from keras.layers import LSTM, Dense
+from sklearn.preprocessing import MinMaxScaler
+
+# scale
+scaler_X = MinMaxScaler()
+scaler_y = MinMaxScaler()
+
+X_train_scaled = scaler_X.fit_transform(X_train)
+X_test_scaled = scaler_X.transform(X_test)
+
+y_train_scaled = scaler_y.fit_transform(y_train.values.reshape(-1,1))
+
+# LSTM input reshape → (samples, timesteps, features)
+# burada timesteps = lag sayısı, features = 1
+X_train_lstm = X_train_scaled.reshape((X_train_scaled.shape[0], X_train_scaled.shape[1], 1))
+X_test_lstm = X_test_scaled.reshape((X_test_scaled.shape[0], X_test_scaled.shape[1], 1))
+
+# model (çok sade)
+model = Sequential()
+model.add(LSTM(20, input_shape=(X_train_lstm.shape[1], 1)))
+model.add(Dense(1))
+
+model.compile(optimizer='adam', loss='mse')
+
+model.fit(X_train_lstm, y_train_scaled, epochs=50, verbose=1)
+
+# tahmin
+y_pred_lstm = model.predict(X_test_lstm)
+y_pred_lstm = scaler_y.inverse_transform(y_pred_lstm)
+
+print("LSTM RMSE:", np.sqrt(mean_squared_error(y_test, y_pred_lstm)))
+from prophet import Prophet
+from sklearn.metrics import mean_squared_error
+import numpy as np
+
+# Prophet formatı
+df_prophet = df_lag[['Sales']].reset_index()
+df_prophet.columns = ['ds', 'y']
+
+# train-test ayır
+train_size = int(len(df_prophet) * 0.8)
+
+train_prophet = df_prophet.iloc[:train_size]
+test_prophet = df_prophet.iloc[train_size:]
+
+# model
+model_prophet = Prophet(
+    growth='linear',
+    changepoint_prior_scale=0.1,
+    seasonality_mode='additive',
+    yearly_seasonality=True,
+    weekly_seasonality=False,
+    daily_seasonality=False,
+    seasonality_prior_scale=10
+)
+
+model_prophet.fit(train_prophet)
+
+# sadece test uzunluğu kadar gelecek üret
+future = model_prophet.make_future_dataframe(
+    periods=len(test_prophet),
+    freq='MS'   # Month Start, 'M' yerine daha güvenli
+)
+
+forecast = model_prophet.predict(future)
+
+# sadece test dönemindeki tahminleri al
+forecast_test = forecast.iloc[-len(test_prophet):]
+
+# RMSE
+rmse_prophet = np.sqrt(
+    mean_squared_error(test_prophet['y'], forecast_test['yhat'])
+)
+
+print("Prophet RMSE:", rmse_prophet)
+
+# karşılaştırma tablosu
+result_prophet = pd.DataFrame({
+    'ds': test_prophet['ds'].values,
+    'Gerçek': test_prophet['y'].values,
+    'Prophet_Tahmin': forecast_test['yhat'].values
+})
+
+print(result_prophet)
+plt.figure(figsize=(12,6))
+
+plt.plot(y_test.values, label="Gerçek")
+plt.plot(y_pred_svr, label="SVR")
+plt.plot(y_pred_lstm, label="LSTM")
+plt.plot(forecast_test['yhat'].values, label="Prophet")
+plt.legend()
+plt.title("Model Karşılaştırması")
+plt.show()

@@ -1,0 +1,18 @@
+Hourly Obs: 145366
+Date Range: 2002-01-01 01:00:00 to 2018-08-03 00:00:00
+Missing Hourly: 0
+Daily Obs: 6059
+Missing Daily (Handled by interpolation): 0
+Min: 19769.04, Max: 52229.83
+Mean: 32080.03
+Variance: 21963132.47
+Std Dev: 4686.48
+CV: 0.1461
+ADF Statistic: -8.2622
+p-value: 0.0000
+Critical Values: {'1%': -3.431436004101844, '5%': -2.862019914335761, '10%': -2.567025455893337}
+
+Evaluation Metrics:
+Naive -> MAE: 6376.79, RMSE: 7200.43, MAPE: 22.17%
+Exponential_Smoothing -> MAE: 2864.74, RMSE: 3739.80, MAPE: 8.93%
+SVR -> MAE: 1736.23, RMSE: 2228.97, MAPE: 5.57%
